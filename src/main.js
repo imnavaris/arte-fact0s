@@ -193,8 +193,9 @@ function fitPiece(piece, index) {
   vuelo: [0.54, 0.78],
  };
  const [deskW, deskH] = FIT_BOX[piece.id] || [0.48, 0.76];
- const targetW = innerWidth > 1100 ? deskW : 0.78;
- const targetH = innerWidth > 1100 ? deskH : 0.46;
+ const shrink = piece.id === 'tijeras' ? 0.8 : 1;
+ const targetW = (innerWidth > 1100 ? deskW : 0.78) * shrink;
+ const targetH = (innerWidth > 1100 ? deskH : 0.46) * shrink;
  stage.fitMultiState(piece.id, states, targetW, targetH);
  model.update(0);
 }
