@@ -14,7 +14,7 @@ Resultados medidos el 09/12/2026.
 |---|---|---|---|---|
 | V1 | La obra se recorre entera: umbral, seis piezas en orden y cierre | Recorrido con scroll real; se lee la pieza activa, su estado y `--glow` | `node tools/cdp.mjs scroll all` | 6 piezas en orden, `frames: 446`, `CONSOLA: limpia` |
 | V2 | Sin JavaScript el texto sigue en el DOM | Se deshabilita la ejecución de scripts y se cuentan piezas y caracteres visibles | `node tools/verify-nojs.mjs` | `piezas: 6`, `textoVisible: [229, 182, 183, 194, 144, 134]`, sin escenario |
-| V3 | Costo por cuadro y geometría optimizada | FPS en scroll continuo, conversión y raster | `node tools/perf.mjs` | `convertMs: 0.2`, `renderMs: 3.4`, `fpsDuringScroll: 60`, `peorCuadroMs: 22.3` |
+| V3 | Costo por cuadro y geometría optimizada | FPS en scroll continuo, conversión y raster | `node tools/perf.mjs` | `convertMs: 0.2-0.3`, `renderMs: 3.2-3.4`, `fpsDuringScroll: 60-60.1`, `peorCuadroMs: 17.4-23.8` |
 | V4 | Invariantes estáticos de ejes, ventana de estado y LUTs | Lectura de `src/geometria.js`, `src/principal.js` y `src/escena-glifos.js` | `node tools/checks.mjs` | `OK all checks passed` |
 | V5 | Las seis narrativas caben en dos líneas | Altura del elemento `.narrativa` en navegador con emulación de escritorio | Sonda CDP | `83px` por pieza, es decir dos líneas de `41.58px` a `33px` |
 | V6 | La narrativa se revela verso por verso | Opacidad de cada `.narr-line` en dos posiciones de scroll | Sonda CDP | En `scrollY = 600`: `[0.27, 0]`. En `900`: `[0.948, 0.444]` |

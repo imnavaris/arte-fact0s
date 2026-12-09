@@ -28,5 +28,5 @@ Estado actual en `main`, verificado sobre `python servidor.py` (puerto `8022` po
 - `node tools/checks.mjs`: salida 0, `OK all checks passed`.
 - `node tools/cdp.mjs scroll all`: salida 0, `frames: 446`, `CONSOLA: limpia`, seis piezas en orden.
 - `node tools/verify-nojs.mjs`: salida 0, `piezas: 6`, `textoVisible: [229, 182, 183, 194, 144, 134]`, sin escenario.
-- `node tools/perf.mjs`: salida 0, `convertMs: 0.2`, `renderMs: 3.4`, `fpsDuringScroll: 60`, `peorCuadroMs: 22.3`.
+- `node tools/perf.mjs`: salida 0, `convertMs: 0.2-0.3`, `renderMs: 3.2-3.4`, `fpsDuringScroll: 60-60.1`, `peorCuadroMs: 17.4-23.8`.
 - Medición de narrativas en navegador: las seis miden `83px` de alto, es decir dos líneas de `41.58px`.
