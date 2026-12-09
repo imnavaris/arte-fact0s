@@ -28,7 +28,7 @@ Estado actual en `main`, verificado sobre `python server.py` (puerto `8022` por 
    - Estática CRT cuantizada en 5 tonos (`tvBand`, `tvGray`), `colorTolerance: 16` y cadencia adaptativa (`EFFECT_FRAME_MS = 55 ms` en reposo) sostienen `54–60.6 fps` en todas las escenas.
 
 4. **Tipografía editorial, saltos de verso originales, parallax y cursor contextual**:
-   - `.narrativa` escalada a `clamp(30px, 3.6vw, 50px)` (`min(38vw, 580px)`), a la par de los poemas (`#interpoema .inter-poema`), viajando hacia arriba con parallax hasta salir por el borde superior sin fade-out.
+   - `.narrativa` escalada a `clamp(26px, 2.4vw, 34px)` (`min(38vw, 580px)`), a la par de los poemas (`#interpoema .inter-poema`), viajando hacia arriba con parallax hasta salir por el borde superior sin fade-out.
    - Restaurados los 5 versos con `\n` del poema inicial de Juan Gelman en `assets/texts/texts.json` e `index.html`; todos los poemas respetan sus saltos de línea originales.
    - Cursor `default` en toda la experiencia, cambiando a `grab` / `grabbing` únicamente al posarse o arrastrar sobre los glifos del modelo 3D (`stage.hitTestClient`).
    - Encuadre responsivo (`fitMultiState` con `probeZoom = 28` centrado en `[0.5, 0.5]` y `FIT_BOX` por pieza) con `0 px` de superposición entre modelo y texto al achicar la ventana (`900×700` y `375×812`).
