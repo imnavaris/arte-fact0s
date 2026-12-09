@@ -31,7 +31,7 @@ Catálogo vigente (`src/modelos/`): `libro`, `silueta`, `tijeras`, `tv`, `pajaro
 
 ## [x] Etapa 3 — Narrativa, parallax, interpoemas y HUD
 - [x] Poema inicial de Juan Gelman al pulsar `Entrar` (`scrollY = 0`) con sus 5 versos originales
-- [x] Parallax en tres planos: `.narrativa` (`clamp(26px, 2.4vw, 34px)`) que asciende y sale por arriba sin fade-out, modelo 3D en plano medio y `#bg` al fondo
+- [x] Parallax en tres planos: `.narrativa` (`clamp(26px, 2.3vw, 33px)`) que asciende y sale por arriba sin fade-out, modelo 3D en plano medio y `#bg` al fondo
 - [x] Salida fluida de cada modelo hacia arriba antes del fundido a negro y fade-out con parallax de cada poema antes del modelo siguiente
 - [x] Barra de recorrido lateral (`#hud-progress`) centrada a la derecha, línea base siempre visible, progreso continuo real, nodos recorridos en naranja, título flotante sin contenedor al hover y viaje fluido (`scrollPacer.glideTo`) al clic
 - [x] Cursor contextual: `default` en toda la página y `grab` / `grabbing` únicamente sobre los glifos del modelo 3D (`stage.hitTestClient`)

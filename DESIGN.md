@@ -15,7 +15,7 @@ La obra reconstruye seis artefactos vinculados a la última dictadura cívico-mi
 - **Apertura en Gelman (`scrollY = 0`)**: al pulsar `Entrar` en el umbral de carga (`#loader`), la experiencia se abre en negro (`#interpoema`) con el revelado carácter por carácter del fragmento de Juan Gelman (*Bajo la lluvia ajena*, 1980), respetando sus cinco versos originales. A partir de allí, el scroll da ingreso al primer artefacto (`El libro quemado`).
 - **Secuencia por pieza**:
   1. El artefacto 3D entra en escena con levitación continua y se despliega la `.narrativa` en primer plano.
-  2. La `.narrativa` (`clamp(26px, 2.4vw, 34px)`) asciende con parallax rápido y sale por el borde superior del viewport sin hacer fade-out de opacidad.
+  2. La `.narrativa` (`clamp(26px, 2.3vw, 33px)`) asciende con parallax rápido y sale por el borde superior del viewport sin hacer fade-out de opacidad.
   3. El scroll articula la transformación completa del artefacto (`stateOf(p)` en `0.05..0.82`).
   4. Finalizada la animación (`state = 1`), el artefacto asciende de forma fluida y controlada hasta salir por completo de la pantalla (`updateParallax`, `exitScrollVel`) **antes** del fundido a negro.
   5. En negro pleno aparece `#interpoema` con el poema del artefacto siguiente y su autor (`clamp(22px, 2.2vw, 30px)`).
