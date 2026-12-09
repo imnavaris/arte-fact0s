@@ -100,31 +100,31 @@ body.entered .bg{opacity:1}
 .inter-scroll::before{
  content:'';display:block;width:22px;height:22px;
  border-right:1px solid var(--paper);border-bottom:1px solid var(--paper);
- transform:rotate(45deg);will-change:transform,opacity,filter;
+ transform:rotate(45deg);will-change:transform;
 }
 .inter-scroll.is-visible::before{animation:inter-scroll-float 4s linear .5s infinite}
 @keyframes inter-scroll-float{
- 0%{transform:translate3d(0,0px,0) rotate(45deg);opacity:.78;filter:drop-shadow(0 0 6px rgba(207,199,184,.19))}
- 5%{transform:translate3d(0,-1.85px,0) rotate(45deg);opacity:.85;filter:drop-shadow(0 0 6px rgba(207,199,184,.22))}
- 10%{transform:translate3d(0,-3.53px,0) rotate(45deg);opacity:.91;filter:drop-shadow(0 0 6px rgba(207,199,184,.24))}
- 15%{transform:translate3d(0,-4.85px,0) rotate(45deg);opacity:.96;filter:drop-shadow(0 0 6px rgba(207,199,184,.26))}
- 20%{transform:translate3d(0,-5.71px,0) rotate(45deg);opacity:.99;filter:drop-shadow(0 0 6px rgba(207,199,184,.28))}
- 25%{transform:translate3d(0,-6px,0) rotate(45deg);opacity:1;filter:drop-shadow(0 0 6px rgba(207,199,184,.28))}
- 30%{transform:translate3d(0,-5.71px,0) rotate(45deg);opacity:.99;filter:drop-shadow(0 0 6px rgba(207,199,184,.28))}
- 35%{transform:translate3d(0,-4.85px,0) rotate(45deg);opacity:.96;filter:drop-shadow(0 0 6px rgba(207,199,184,.26))}
- 40%{transform:translate3d(0,-3.53px,0) rotate(45deg);opacity:.91;filter:drop-shadow(0 0 6px rgba(207,199,184,.24))}
- 45%{transform:translate3d(0,-1.85px,0) rotate(45deg);opacity:.85;filter:drop-shadow(0 0 6px rgba(207,199,184,.22))}
- 50%{transform:translate3d(0,0px,0) rotate(45deg);opacity:.78;filter:drop-shadow(0 0 6px rgba(207,199,184,.19))}
- 55%{transform:translate3d(0,1.85px,0) rotate(45deg);opacity:.71;filter:drop-shadow(0 0 6px rgba(207,199,184,.16))}
- 60%{transform:translate3d(0,3.53px,0) rotate(45deg);opacity:.65;filter:drop-shadow(0 0 6px rgba(207,199,184,.14))}
- 65%{transform:translate3d(0,4.85px,0) rotate(45deg);opacity:.6;filter:drop-shadow(0 0 6px rgba(207,199,184,.12))}
- 70%{transform:translate3d(0,5.71px,0) rotate(45deg);opacity:.57;filter:drop-shadow(0 0 6px rgba(207,199,184,.1))}
- 75%{transform:translate3d(0,6px,0) rotate(45deg);opacity:.56;filter:drop-shadow(0 0 6px rgba(207,199,184,.1))}
- 80%{transform:translate3d(0,5.71px,0) rotate(45deg);opacity:.57;filter:drop-shadow(0 0 6px rgba(207,199,184,.1))}
- 85%{transform:translate3d(0,4.85px,0) rotate(45deg);opacity:.6;filter:drop-shadow(0 0 6px rgba(207,199,184,.12))}
- 90%{transform:translate3d(0,3.53px,0) rotate(45deg);opacity:.65;filter:drop-shadow(0 0 6px rgba(207,199,184,.14))}
- 95%{transform:translate3d(0,1.85px,0) rotate(45deg);opacity:.71;filter:drop-shadow(0 0 6px rgba(207,199,184,.16))}
- 100%{transform:translate3d(0,0px,0) rotate(45deg);opacity:.78;filter:drop-shadow(0 0 6px rgba(207,199,184,.19))}
+ 0%{transform:translate3d(0,0px,0) rotate(45deg)}
+ 5%{transform:translate3d(0,-1.85px,0) rotate(45deg)}
+ 10%{transform:translate3d(0,-3.53px,0) rotate(45deg)}
+ 15%{transform:translate3d(0,-4.85px,0) rotate(45deg)}
+ 20%{transform:translate3d(0,-5.71px,0) rotate(45deg)}
+ 25%{transform:translate3d(0,-6px,0) rotate(45deg)}
+ 30%{transform:translate3d(0,-5.71px,0) rotate(45deg)}
+ 35%{transform:translate3d(0,-4.85px,0) rotate(45deg)}
+ 40%{transform:translate3d(0,-3.53px,0) rotate(45deg)}
+ 45%{transform:translate3d(0,-1.85px,0) rotate(45deg)}
+ 50%{transform:translate3d(0,0px,0) rotate(45deg)}
+ 55%{transform:translate3d(0,1.85px,0) rotate(45deg)}
+ 60%{transform:translate3d(0,3.53px,0) rotate(45deg)}
+ 65%{transform:translate3d(0,4.85px,0) rotate(45deg)}
+ 70%{transform:translate3d(0,5.71px,0) rotate(45deg)}
+ 75%{transform:translate3d(0,6px,0) rotate(45deg)}
+ 80%{transform:translate3d(0,5.71px,0) rotate(45deg)}
+ 85%{transform:translate3d(0,4.85px,0) rotate(45deg)}
+ 90%{transform:translate3d(0,3.53px,0) rotate(45deg)}
+ 95%{transform:translate3d(0,1.85px,0) rotate(45deg)}
+ 100%{transform:translate3d(0,0px,0) rotate(45deg)}
 }
 .piece-title{
  margin:0 0 20px;color:var(--ink);
