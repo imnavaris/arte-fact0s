@@ -542,6 +542,17 @@ let interPoemaT = '';
 let interAutorT = '';
 const INTER_REVEAL_CPS = 46;
 const INTER_HIDE_CPS = 72;
+const interScroll = interEl ? interEl.querySelector('.inter-scroll') : null;
+let scrollCueOn = false;
+let scrollCueGone = false;
+function updateScrollCue() {
+ if (!interScroll) return;
+ if (scrollY > 2) scrollCueGone = true;
+ const on = !frozen && entered && !scrollCueGone && current === 0 && interCompleted;
+ if (on === scrollCueOn) return;
+ scrollCueOn = on;
+ interScroll.classList.toggle('is-visible', on);
+}
 function updateInterlude(dt = 1 / 60, immediate = false) {
   const win = interludeWindow();
   const { id, d, cardO, targetO, floor, textOutO } = win;
@@ -734,6 +745,7 @@ function frame(now) {
  const section = sections[current];
  if (section) {
  updateInterlude(dt, largeJump);
+ updateScrollCue();
  if (scrollCtl) portedP = scrollCtl.sample(now);
  const p = scrollCtl ? portedP : progressOf(section);
  let target = debugP !== null ? debugP : stateOf(p);

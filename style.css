@@ -92,6 +92,40 @@ body.entered .bg{opacity:1}
 #interpoema .inter-word{display:inline-block;white-space:nowrap}
 #interpoema .inter-autor{margin:0;font-family:var(--poem-font);font-style:normal;font-size:clamp(22px,2.2vw,30px);line-height:1.35;letter-spacing:0.05em;color:var(--ink-2);min-height:36px;will-change:transform,opacity}
 #interpoema .inter-autor::before{content:'';display:inline-block;width:32px;height:1px;background:var(--accent);vertical-align:middle;margin-right:10px}
+.inter-scroll{
+ position:absolute;left:50%;bottom:max(32px,6vh);width:24px;height:24px;margin-left:-12px;
+ opacity:0;pointer-events:none;transition:opacity .4s var(--ease);
+}
+.inter-scroll.is-visible{opacity:.9;transition-delay:.35s}
+.inter-scroll::before{
+ content:'';display:block;width:22px;height:22px;
+ border-right:1px solid var(--paper);border-bottom:1px solid var(--paper);
+ transform:rotate(45deg);will-change:transform,opacity,filter;
+}
+.inter-scroll.is-visible::before{animation:inter-scroll-float 4s linear .5s infinite}
+@keyframes inter-scroll-float{
+ 0%{transform:translate3d(0,0px,0) rotate(45deg);opacity:.78;filter:drop-shadow(0 0 6px rgba(207,199,184,.19))}
+ 5%{transform:translate3d(0,-1.85px,0) rotate(45deg);opacity:.85;filter:drop-shadow(0 0 6px rgba(207,199,184,.22))}
+ 10%{transform:translate3d(0,-3.53px,0) rotate(45deg);opacity:.91;filter:drop-shadow(0 0 6px rgba(207,199,184,.24))}
+ 15%{transform:translate3d(0,-4.85px,0) rotate(45deg);opacity:.96;filter:drop-shadow(0 0 6px rgba(207,199,184,.26))}
+ 20%{transform:translate3d(0,-5.71px,0) rotate(45deg);opacity:.99;filter:drop-shadow(0 0 6px rgba(207,199,184,.28))}
+ 25%{transform:translate3d(0,-6px,0) rotate(45deg);opacity:1;filter:drop-shadow(0 0 6px rgba(207,199,184,.28))}
+ 30%{transform:translate3d(0,-5.71px,0) rotate(45deg);opacity:.99;filter:drop-shadow(0 0 6px rgba(207,199,184,.28))}
+ 35%{transform:translate3d(0,-4.85px,0) rotate(45deg);opacity:.96;filter:drop-shadow(0 0 6px rgba(207,199,184,.26))}
+ 40%{transform:translate3d(0,-3.53px,0) rotate(45deg);opacity:.91;filter:drop-shadow(0 0 6px rgba(207,199,184,.24))}
+ 45%{transform:translate3d(0,-1.85px,0) rotate(45deg);opacity:.85;filter:drop-shadow(0 0 6px rgba(207,199,184,.22))}
+ 50%{transform:translate3d(0,0px,0) rotate(45deg);opacity:.78;filter:drop-shadow(0 0 6px rgba(207,199,184,.19))}
+ 55%{transform:translate3d(0,1.85px,0) rotate(45deg);opacity:.71;filter:drop-shadow(0 0 6px rgba(207,199,184,.16))}
+ 60%{transform:translate3d(0,3.53px,0) rotate(45deg);opacity:.65;filter:drop-shadow(0 0 6px rgba(207,199,184,.14))}
+ 65%{transform:translate3d(0,4.85px,0) rotate(45deg);opacity:.6;filter:drop-shadow(0 0 6px rgba(207,199,184,.12))}
+ 70%{transform:translate3d(0,5.71px,0) rotate(45deg);opacity:.57;filter:drop-shadow(0 0 6px rgba(207,199,184,.1))}
+ 75%{transform:translate3d(0,6px,0) rotate(45deg);opacity:.56;filter:drop-shadow(0 0 6px rgba(207,199,184,.1))}
+ 80%{transform:translate3d(0,5.71px,0) rotate(45deg);opacity:.57;filter:drop-shadow(0 0 6px rgba(207,199,184,.1))}
+ 85%{transform:translate3d(0,4.85px,0) rotate(45deg);opacity:.6;filter:drop-shadow(0 0 6px rgba(207,199,184,.12))}
+ 90%{transform:translate3d(0,3.53px,0) rotate(45deg);opacity:.65;filter:drop-shadow(0 0 6px rgba(207,199,184,.14))}
+ 95%{transform:translate3d(0,1.85px,0) rotate(45deg);opacity:.71;filter:drop-shadow(0 0 6px rgba(207,199,184,.16))}
+ 100%{transform:translate3d(0,0px,0) rotate(45deg);opacity:.78;filter:drop-shadow(0 0 6px rgba(207,199,184,.19))}
+}
 .piece-title{
  margin:0 0 20px;color:var(--ink);
  font-family:'Newsreader',Georgia,serif;
@@ -245,6 +279,7 @@ body.entered .hud-progress.is-hidden{opacity:0;pointer-events:none}
 }
 
 @media (prefers-reduced-motion:reduce){
- .loader,.loader-fill,.bg,.enter,.citation footer,.hud-progress,.hud-fill,.hud-dot,.hud-label{transition:none}
- .cursor{animation:none}
+ .loader,.loader-fill,.bg,.enter,.citation footer,.hud-progress,.hud-fill,.hud-dot,.hud-label,.inter-scroll{transition:none}
+ .cursor,.inter-scroll.is-visible::before{animation:none}
+ .inter-scroll.is-visible::before{opacity:1}
 }
