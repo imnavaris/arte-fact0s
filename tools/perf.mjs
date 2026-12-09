@@ -2,8 +2,8 @@
 
 import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
+import { CHROME, perfil } from './chrome.mjs';
 
-const CHROME = 'C:\\Users\\Usuario\\AppData\\Local\\Google\\Chrome\\Application\\chrome.exe';
 const PORT = process.env.PORT || '8022';
 const DEBUG_PORT = 9334;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -14,7 +14,7 @@ const chrome = spawn(CHROME, [
   '--disable-renderer-backgrounding', '--hide-scrollbars',
   '--force-prefers-reduced-motion=0',
   `--remote-debugging-port=${DEBUG_PORT}`,
-  '--user-data-dir=C:\\Users\\Usuario\\AppData\\Local\\Temp\\opencode\\cdp-profile-perf',
+  `--user-data-dir=${perfil('perf')}`,
   '--window-size=1440,900', 'about:blank',
 ], { stdio: ['ignore', 'ignore', 'ignore'] });
 process.on('exit', () => chrome.kill());

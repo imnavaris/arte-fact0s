@@ -2,8 +2,8 @@
 
 
 import { spawn } from 'node:child_process';
+import { CHROME, perfil } from './chrome.mjs';
 
-const CHROME = 'C:\\Users\\Usuario\\AppData\\Local\\Google\\Chrome\\Application\\chrome.exe';
 const PORT = process.env.PORT || '8022';
 const DEBUG_PORT = 9338;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -11,7 +11,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const chrome = spawn(CHROME, [
   '--headless=new', '--disable-gpu', '--no-sandbox',
   `--remote-debugging-port=${DEBUG_PORT}`,
-  '--user-data-dir=C:\\Users\\Usuario\\AppData\\Local\\Temp\\opencode\\cdp-profile-nojs',
+  `--user-data-dir=${perfil('nojs')}`,
   '--window-size=1440,900', 'about:blank',
 ], { stdio: ['ignore', 'ignore', 'ignore'] });
 process.on('exit', () => chrome.kill());
