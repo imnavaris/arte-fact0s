@@ -58,7 +58,10 @@ def build_citations():
         cite_attr = f' cite="{source_url}"' if source_url else ''
 
         narr = (text.get('narrativa') or '').strip()
-        narr_html = f'\n            <p class="narrativa">{html.escape(narr)}</p>' if narr else ''
+        narr_html = ''
+        if narr:
+            narr_lines = '\n'.join(f'<span class="narr-line">{html.escape(line)}</span>' for line in narr.split('\n'))
+            narr_html = f'\n            <p class="narrativa">{narr_lines}</p>'
 
         blocks.append(f'''        <section class="piece" id="piece-{piece}" data-piece="{piece}" aria-labelledby="t-{piece}">
           <div class="piece-inner">

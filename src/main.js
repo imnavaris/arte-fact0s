@@ -235,6 +235,7 @@ const sections = [...document.querySelectorAll('.piece')].map((el) => ({
  twState: 'idle',
  dz: null,
  narr: el.querySelector('.narrativa'),
+ narrLines: [...el.querySelectorAll('.narr-line')],
 }));
 for (const s of sections) {
  const cite = s.el.querySelector('.citation');
@@ -242,7 +243,7 @@ for (const s of sections) {
 }
 
 // Relato
-const narrSeg = (p) => sm(0.14, 0.34, p);
+const narrSeg = (p, i = 0) => sm(0.14 + i * 0.08, 0.34 + i * 0.08, p);
 const animSeg = (p) => clamp((p - 0.26) / 0.52, 0, 1);
 
 function docTop(el) {
@@ -293,6 +294,7 @@ sections.forEach((s, i) => {
  const h = s.el.querySelector('.piece-title');
  if (p) s.tw = new Typewriter(p, { seed: 11 + i * 7 });
  if (h) s.dz = new Dissolve(h, { seed: 5 + i, reducedMotion: reduceMotion });
+ if (s.narr) s.narr.style.opacity = '1';
  if (reduceMotion || frozen) { s.tw?.finish(); s.dz?.set(1); }
 });
 
@@ -707,10 +709,15 @@ function frame(now) {
     const s = sections[i];
     const p = progressOf(s);
     if (s.narr) {
-      const o = narrSeg(p);
-      if (o === 0 ? (s._narrO ?? -1) !== 0 : Math.abs(o - (s._narrO ?? -1)) > 0.004) {
-        s._narrO = o;
-        s.narr.style.opacity = o.toFixed(3);
+      if (s.narrLines) {
+        for (let li = 0; li < s.narrLines.length; li++) {
+          const o = (reduceMotion || frozen) ? 1 : narrSeg(p, li);
+          if (!s._narrLineO) s._narrLineO = [];
+          if (o === 0 ? (s._narrLineO[li] ?? -1) !== 0 : Math.abs(o - (s._narrLineO[li] ?? -1)) > 0.004) {
+            s._narrLineO[li] = o;
+            s.narrLines[li].style.opacity = o.toFixed(3);
+          }
+        }
       }
       let narrT = '';
       if (!reduceMotion && !frozen && Math.abs(i - current) <= 1) {
