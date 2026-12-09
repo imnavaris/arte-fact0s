@@ -1,8 +1,7 @@
 import * as T from 'three';
 import { computeSceneBbox } from 'glyphcss';
-import { levitationBob } from './compartido.js';
+import { vaivenLevitacion } from './compartido.js';
 
-// Tijeras
 const SCISSORS = {
   openHalfAngleRad: (22 * Math.PI) / 180,
   pivotZThree: -0.25,
@@ -47,16 +46,15 @@ const FILM_PHYSICS = (() => {
 
 const SCISSORS_ANIMATION_DURATION = 5.0;
 
-// Hojas
 function createBladeGeometry() {
-  const shape = new T.Shape();
-  shape.moveTo(-0.12, 0.0);
-  shape.lineTo(1.18, 0.006);
-  shape.lineTo(1.18, 0.022);
-  shape.quadraticCurveTo(0.75, 0.125, 0.14, 0.13);
-  shape.lineTo(-0.12, 0.095);
-  shape.closePath();
-  const geo = new T.ExtrudeGeometry(shape, {
+  const agregarForma = new T.Shape();
+  agregarForma.moveTo(-0.12, 0.0);
+  agregarForma.lineTo(1.18, 0.006);
+  agregarForma.lineTo(1.18, 0.022);
+  agregarForma.quadraticCurveTo(0.75, 0.125, 0.14, 0.13);
+  agregarForma.lineTo(-0.12, 0.095);
+  agregarForma.closePath();
+  const geo = new T.ExtrudeGeometry(agregarForma, {
     depth: 0.036,
     bevelEnabled: true,
     bevelThickness: 0.007,
@@ -92,7 +90,6 @@ function createHandleGeometry() {
   return geo;
 }
 
-// Mangos
 function createHalfScissorsGroup(
   bladeColor,
   handleColor,
@@ -120,7 +117,6 @@ function createHalfScissorsGroup(
   return half;
 }
 
-// Pelicula
 function createFilmHalfGroup(side) {
   const group = new T.Group();
   const railMat = new T.MeshStandardMaterial({
@@ -188,7 +184,6 @@ function createFilmHalfGroup(side) {
   return group;
 }
 
-// Eje
 function createPivotGroup() {
   const group = new T.Group();
   const pivotMat = new T.MeshStandardMaterial({
@@ -240,13 +235,13 @@ function extractRawGlyphPolygons(root) {
     const geo = obj.geometry;
     const pos = geo.getAttribute('position');
     if (!pos) return;
-    const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+    const crearMaterial = Array.isArray(obj.material) ? obj.material[0] : obj.material;
     const colorHex =
-      mat && 'color' in mat && mat.color instanceof T.Color
-        ? `#${mat.color.getHexString()}`
+      crearMaterial && 'color' in crearMaterial && crearMaterial.color instanceof T.Color
+        ? `#${crearMaterial.color.getHexString()}`
         : '#cccccc';
-    const roughness = mat && Number.isFinite(mat.roughness) ? mat.roughness : 0.45;
-    const metalness = mat && Number.isFinite(mat.metalness) ? mat.metalness : 0.2;
+    const roughness = crearMaterial && Number.isFinite(crearMaterial.roughness) ? crearMaterial.roughness : 0.45;
+    const metalness = crearMaterial && Number.isFinite(crearMaterial.metalness) ? crearMaterial.metalness : 0.2;
     const index = geo.getIndex();
     const triCount = index ? Math.floor(index.count / 3) : Math.floor(pos.count / 3);
     for (let t = 0; t < triCount; t++) {
@@ -547,11 +542,10 @@ function transformFilmHalfPolygons(
   return outIdx;
 }
 
-// Corte
 function applyTijerasFrame(basePolygons, state) {
   const parts = getArticulatedScissors(basePolygons);
   const t = state.progress * Math.PI * 2;
-  const bobZ = levitationBob(state.time, parts.scale);
+  const bobZ = vaivenLevitacion(state.time, parts.scale);
   const scroll = Math.min(1, Math.max(0, state.scrollIntensity));
   const closeT = easeInOutCubic(Math.min(1, scroll / 0.48));
   const idleBreath = Math.sin(t * 2) * ((2 * Math.PI) / 180) * (1 - closeT);
@@ -601,7 +595,6 @@ function applyTijerasFrame(basePolygons, state) {
   return out;
 }
 
-// Estado
 let _tijerasBase = null;
 let _tijerasRoot = null;
 

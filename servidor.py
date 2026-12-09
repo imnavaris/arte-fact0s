@@ -10,8 +10,8 @@ import html
 import re
 
 ROOT = Path(__file__).resolve().parent
-# Corpus
 CORPUS = ROOT / 'assets' / 'texts' / 'texts.json'
+URL_RE = re.compile(r'https?://[^\s<>\"]+')
 CITAS_START = '<!--CITAS:START-->'
 CITAS_END = '<!--CITAS:END-->'
 CREDITOS_START = '<!--CREDITOS:START-->'
@@ -19,25 +19,24 @@ CREDITOS_END = '<!--CREDITOS:END-->'
 LIVE_RELOAD = """<script>(()=>{try{const es=new EventSource('/events');es.onmessage=e=>{if(e.data==='reload')location.reload()}}catch(_){}})();</script>"""
 
 
-def extract_url(text):
+def extraer_url(text):
     if not text:
         return None
-    match = re.search(r'https?://[^\s<>"]+', text)
+    match = URL_RE.search(text)
     return match.group(0) if match else None
 
 
-def linkify_urls(text):
+def enlazar_urls(text):
     if not text:
         return ''
     escaped = html.escape(text)
     def repl(m):
         url = m.group(0)
         return f'<a href="{url}" target="_blank" rel="noopener noreferrer">{url}</a>'
-    return re.sub(r'https?://[^\s<>"]+', repl, escaped)
+    return URL_RE.sub(repl, escaped)
 
 
-# Citas
-def build_citations():
+def construir_citas():
     data = json.loads(CORPUS.read_text(encoding='utf-8'))
     blocks = []
     for text in data['texts']:
@@ -54,7 +53,7 @@ def build_citations():
         
         attribution = f'{author}, <i>{work}, {year}</i>' if year else f'{author}, <i>{work}</i>'
         
-        source_url = extract_url(text.get('source', ''))
+        source_url = extraer_url(text.get('source', ''))
         cite_attr = f' cite="{source_url}"' if source_url else ''
 
         narr = (text.get('narrativa') or '').strip()
@@ -76,8 +75,7 @@ def build_citations():
     return '\n'.join(blocks)
 
 
-# Creditos
-def build_credits():
+def construir_creditos():
     data = json.loads(CORPUS.read_text(encoding='utf-8'))
     blocks = []
     for text in data['texts']:
@@ -86,28 +84,19 @@ def build_credits():
         year = html.escape(str(text['year'])) if text.get('year') else ''
         attribution = f'{author}, <i>{work}, {year}</i>.' if year else f'{author}, <i>{work}</i>.'
 
-        source_html = linkify_urls(text.get('source', ''))
-        
-        inscription = ''
-        if text.get('inscription'):
-            insc_text = html.escape(text['inscription'])
-            insc_source = linkify_urls(text.get('inscription_source', ''))
-            inscription = (
-                f'\n          <p class="credits-meta">Inscripción de la pieza: '
-                f'{insc_text}. {insc_source}</p>'
-            )
+        source_html = enlazar_urls(text.get('source', ''))
         
         blocks.append(f'''        <div class="credits-item">
           <p class="credits-cite">{html.escape(text['excerpt'])}</p>
           <p class="credits-meta">{attribution} {source_html}</p>
-          <p class="credits-meta">{html.escape(text.get('license', ''))}</p>{inscription}
+          <p class="credits-meta">{html.escape(text.get('license', ''))}</p>
         </div>''')
     return '\n'.join(blocks)
 
 
-def inject_corpus(doc_html):
-    citations_html = f'{CITAS_START}\n{build_citations()}\n{CITAS_END}'
-    credits_html = f'{CREDITOS_START}\n{build_credits()}\n{CREDITOS_END}'
+def inyectar_corpus(doc_html):
+    citations_html = f'{CITAS_START}\n{construir_citas()}\n{CITAS_END}'
+    credits_html = f'{CREDITOS_START}\n{construir_creditos()}\n{CREDITOS_END}'
 
     if CITAS_START in doc_html and CITAS_END in doc_html:
         doc_html = re.sub(r'<!--CITAS:START-->.*?<!--CITAS:END-->', citations_html, doc_html, flags=re.DOTALL)
@@ -122,8 +111,7 @@ def inject_corpus(doc_html):
     return doc_html
 
 
-# Servidor
-class Handler(http.server.SimpleHTTPRequestHandler):
+class Manejador(http.server.SimpleHTTPRequestHandler):
     DEV = False
 
     def __init__(self, *args, **kwargs):
@@ -163,7 +151,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                         continue
                     if mtime > latest:
                         latest = mtime
-        for name in ('index.html', 'style.css', 'server.py'):
+        for name in ('index.html', 'estilos.css', 'servidor.py'):
             try:
                 mtime = os.path.getmtime(ROOT / name)
             except OSError:
@@ -191,7 +179,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def send_index(self):
         html_content = (ROOT / 'index.html').read_text(encoding='utf-8')
-        html_content = inject_corpus(html_content)
+        html_content = inyectar_corpus(html_content)
         if self.DEV:
             if '</body>' in html_content:
                 html_content = html_content.replace('</body>', LIVE_RELOAD + '</body>', 1)
@@ -207,7 +195,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
 
-# Arranque
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--port', type=int, default=8022)
@@ -219,12 +206,12 @@ if __name__ == '__main__':
         index_path = ROOT / 'index.html'
         if index_path.exists():
             content = index_path.read_text(encoding='utf-8')
-            baked = inject_corpus(content)
+            baked = inyectar_corpus(content)
             index_path.write_text(baked, encoding='utf-8')
             print('index.html horneado correctamente con éxito.', flush=True)
         else:
             print('Error: index.html no existe.', flush=True)
     else:
-        Handler.DEV = args.dev
+        Manejador.DEV = args.dev
         print(f'http://localhost:{args.port}', flush=True)
-        http.server.ThreadingHTTPServer(('127.0.0.1', args.port), Handler).serve_forever()
+        http.server.ThreadingHTTPServer(('127.0.0.1', args.port), Manejador).serve_forever()

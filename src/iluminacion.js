@@ -1,4 +1,3 @@
-// Iluminacion
 function norm3([x, y, z]) {
   const len = Math.hypot(x, y, z) || 1;
   return [x / len, y / len, z / len];
@@ -24,7 +23,7 @@ function makeRig(cfg) {
   };
 }
 
-export const LIGHT_RIGS = {
+export const RIGS_ILUMINACION = {
   default: makeRig({
     keyDir: [0.54, -0.38, 0.75],
     keyIntensity: 0.94,
@@ -118,8 +117,7 @@ export const LIGHT_RIGS = {
   }),
 };
 
-// Camara
-export function cameraViewDir(camera) {
+export function direccionCamara(camera) {
   const rx = ((camera?.rotX ?? 65) * Math.PI) / 180;
   const ry = ((camera?.rotY ?? 45) * Math.PI) / 180;
   const sx = Math.sin(rx);
@@ -153,10 +151,10 @@ function shoulder(x) {
   return x <= 0.75 ? x : 0.75 + (x - 0.75) / (1 + 1.15 * (x - 0.75));
 }
 
-export function shadePolygons(polygons, camera, rig = LIGHT_RIGS.default, doubleSided = true, slotPool = null) {
+export function sombrearPoligonos(polygons, camera, rig = RIGS_ILUMINACION.default, doubleSided = true, slotPool = null) {
   if (!polygons || !polygons.length) return polygons;
-  const activeRig = rig || LIGHT_RIGS.default;
-  const [vx, vy, vz] = cameraViewDir(camera);
+  const activeRig = rig || RIGS_ILUMINACION.default;
+  const [vx, vy, vz] = direccionCamara(camera);
   const [kx, ky, kz] = activeRig.keyDir;
   const [fx, fy, fz] = activeRig.fillDir;
   const [rx, ry, rz] = activeRig.rimDir;
@@ -305,7 +303,7 @@ export function shadePolygons(polygons, camera, rig = LIGHT_RIGS.default, double
   return out;
 }
 
-export function shadeWarmTone(ar, ag, ab, litRatio, floorLum = 56) {
+export function sombrearTonoCalido(ar, ag, ab, litRatio, floorLum = 56) {
   const s = shoulder(litRatio);
   const R = Math.min(255, Math.max(floorLum, Math.round(ar * s * 255)));
   const G = Math.min(R, Math.max(Math.round(floorLum * 0.98), Math.round(ag * s * 0.985 * 255)));
@@ -313,16 +311,15 @@ export function shadeWarmTone(ar, ag, ab, litRatio, floorLum = 56) {
   return `#${HEX_STR[R]}${HEX_STR[G]}${HEX_STR[B]}`;
 }
 
-export function buildWarmToneLut(ar, ag, ab, floorLum = 56, maxRatio = 2.0, steps = 1024) {
+export function construirLutTonoCalido(ar, ag, ab, floorLum = 56, maxRatio = 2.0, steps = 1024) {
   const lut = new Array(steps + 1);
   for (let i = 0; i <= steps; i++) {
-    lut[i] = shadeWarmTone(ar, ag, ab, (i / steps) * maxRatio, floorLum);
+    lut[i] = sombrearTonoCalido(ar, ag, ab, (i / steps) * maxRatio, floorLum);
   }
   return lut;
 }
 
-// Oclusion
-export function applyDepthCreviceAO(grid, occ, extent, skipColorFn = null, depthRange = null) {
+export function aplicarOclusionProfundidad(grid, occ, extent, skipColorFn = null, depthRange = null) {
   if (!extent || !occ || !grid.depth || !grid.color) return;
   const { cols, rows, depth, color } = grid;
   const { minR, maxR, minC, maxC } = extent;

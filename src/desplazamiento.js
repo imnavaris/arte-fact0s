@@ -7,8 +7,7 @@ function clamp01(value) {
  return clamp(value, 0, 1);
 }
 
-// Scroll virtual
-export class SmoothScrollController {
+export class ControlDesplazamientoSuave {
  target = 0;
  current = 0;
  lastSampleMs = null;
@@ -64,8 +63,7 @@ export class SmoothScrollController {
  }
 }
 
-// Scroll
-export class ScrollPacer {
+export class PacerDesplazamiento {
  constructor(initialY = window.scrollY) {
   this.pos = initialY;
   this.lastAppliedY = initialY;

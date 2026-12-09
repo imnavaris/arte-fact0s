@@ -1,5 +1,4 @@
 const CURSOR = "▌";
-// Filas del teclado
 const ROWS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
 
 function mulberry32(a) {
@@ -23,8 +22,7 @@ function slip(ch, rand) {
   return null;
 }
 
-// Maquina de escribir
-export class Typewriter {
+export class MaquinaEscribir {
   constructor(p, { seed = 31 } = {}) {
     this.p = p;
     this.block = p.closest(".citation") || p.parentElement;

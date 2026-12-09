@@ -4,7 +4,6 @@ const SAMPLERS = new WeakMap();
 const GEO_COLOR_CACHE = new WeakMap();
 let texVersion = 0;
 
-// Muestreo
 function samplerFor(texture) {
   if (!texture) return null;
   if (SAMPLERS.has(texture)) return SAMPLERS.get(texture);
@@ -24,13 +23,12 @@ function samplerFor(texture) {
   return sample;
 }
 
-export function invalidateTexture(texture) {
+export function invalidarTextura(texture) {
   SAMPLERS.delete(texture);
   texVersion++;
 }
 
 const hex = (r, g, b) => '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
-// Papel
 const PAPER_LUT = Array.from({ length: 256 }, (_, l) => {
   const t = 0.20 + 0.80 * Math.pow(l / 255, 0.85);
   return hex(Math.round(255 * t), Math.round(250 * t), Math.round(240 * t));
@@ -43,16 +41,15 @@ function clampPaperColor(r, g, b, allowEmber = false) {
   return PAPER_LUT[Math.min(255, Math.max(0, lum))];
 }
 
-// Colores
-function getTriColors(geo, mat, idx, pos, uv, sample, fixed, noise, isEmber, triCount) {
-  const baseHex = mat && mat.color ? mat.color.getHex() : 0xffffff;
+function getTriColors(geo, crearMaterial, idx, pos, uv, sample, fixed, noise, isEmber, triCount) {
+  const baseHex = crearMaterial && crearMaterial.color ? crearMaterial.color.getHex() : 0xffffff;
   const key = `${fixed || baseHex}|${noise ? 1 : 0}|${isEmber ? 1 : 0}|${sample ? texVersion : -1}|${triCount}`;
   let matMap = GEO_COLOR_CACHE.get(geo);
   if (!matMap) {
     matMap = new Map();
     GEO_COLOR_CACHE.set(geo, matMap);
   }
-  const matKey = mat || null;
+  const matKey = crearMaterial || null;
   const cached = matMap.get(matKey);
   if (cached && cached.key === key) return cached.colors;
 
@@ -99,11 +96,10 @@ function getTriColors(geo, mat, idx, pos, uv, sample, fixed, noise, isEmber, tri
   return colors;
 }
 
-// Conversor
 const _v = new T.Vector3();
 let _vBuf = new Float64Array(4096 * 3);
 
-export function toGlyphPolygons(root, opts = {}) {
+export function aPoligonosGlifo(root, opts = {}) {
   const out = [];
   const hasOffset = Array.isArray(opts.centerOffset);
   const cx = hasOffset ? opts.centerOffset[0] : 0;
@@ -114,27 +110,27 @@ export function toGlyphPolygons(root, opts = {}) {
   root.traverse((mesh) => {
     if (!mesh.isMesh || !mesh.visible || mesh.userData.asciiSkip) return;
     const geo = mesh.geometry;
-    const mat = mesh.material;
+    const crearMaterial = mesh.material;
     const pos = geo.attributes && geo.attributes.position;
     if (!pos) return;
     const idx = geo.index;
     const uv = geo.attributes.uv;
-    const sample = samplerFor(mat && mat.map);
-    const fixed = mat && mat.userData && mat.userData.fixedColor;
+    const sample = samplerFor(crearMaterial && crearMaterial.map);
+    const fixed = crearMaterial && crearMaterial.userData && crearMaterial.userData.fixedColor;
     const noise = Boolean(mesh.userData.glyphNoise);
-    const isEmber = Boolean(mat && mat.userData && mat.userData.isEmber);
+    const isEmber = Boolean(crearMaterial && crearMaterial.userData && crearMaterial.userData.isEmber);
     const excludeCenter = Boolean(
       mesh.userData.excludeCenter ||
       (mesh.parent && mesh.parent.userData && mesh.parent.userData.excludeCenter),
     );
-    const roughness = mat && Number.isFinite(mat.roughness) ? mat.roughness : 0.62;
-    const metalness = mat && Number.isFinite(mat.metalness) ? mat.metalness : 0.12;
-    const unlit = Boolean(fixed || (mat && mat.userData && mat.userData.unlit));
+    const roughness = crearMaterial && Number.isFinite(crearMaterial.roughness) ? crearMaterial.roughness : 0.62;
+    const metalness = crearMaterial && Number.isFinite(crearMaterial.metalness) ? crearMaterial.metalness : 0.12;
+    const unlit = Boolean(fixed || (crearMaterial && crearMaterial.userData && crearMaterial.userData.unlit));
     const count = idx ? idx.count : pos.count;
     const triCount = (count / 3) | 0;
     if (triCount <= 0) return;
 
-    const colors = getTriColors(geo, mat, idx, pos, uv, sample, fixed, noise, isEmber, triCount);
+    const colors = getTriColors(geo, crearMaterial, idx, pos, uv, sample, fixed, noise, isEmber, triCount);
 
     const vCount = pos.count;
     if (_vBuf.length < vCount * 3) _vBuf = new Float64Array(vCount * 3);
@@ -190,8 +186,7 @@ export function toGlyphPolygons(root, opts = {}) {
   return center(out);
 }
 
-// Centro
-export function computeCenter(polygons) {
+export function calcularCentro(polygons) {
   if (!polygons.length) return [0, 0, 0];
   let minX = Infinity, minY = Infinity, minZ = Infinity;
   let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
@@ -243,10 +238,10 @@ function translateCenter(polygons, [cx, cy, cz]) {
 
 function center(polygons) {
   if (!polygons.length) return polygons;
-  return translateCenter(polygons, computeCenter(polygons));
+  return translateCenter(polygons, calcularCentro(polygons));
 }
 
-export function bounds(polygons) {
+export function limites(polygons) {
   let minX = Infinity, minY = Infinity, minZ = Infinity;
   let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
   for (let i = 0; i < polygons.length; i++) {

@@ -1,8 +1,7 @@
 import * as T from 'three';
 import { computeSceneBbox } from 'glyphcss';
-import { levitationBob } from './compartido.js';
+import { vaivenLevitacion } from './compartido.js';
 
-// Libro
 const BOOK = {
   coverHalfWidth: 1.62,
   coverHalfHeight: 1.12,
@@ -41,25 +40,25 @@ function pageBottomY(xAbs) {
 
 function buildPageBlockGeometry(side) {
   const steps = 16;
-  const shape = new T.Shape();
+  const agregarForma = new T.Shape();
   for (let i = 0; i <= steps; i++) {
     const u = i / steps;
     const xAbs = u * BOOK.pageWidth;
     const y = BOOK.gutterY + pageArchOffset(u);
     if (i === 0) {
-      shape.moveTo(side * xAbs, y);
+      agregarForma.moveTo(side * xAbs, y);
     } else {
-      shape.lineTo(side * xAbs, y);
+      agregarForma.lineTo(side * xAbs, y);
     }
   }
   for (let i = steps; i >= 0; i--) {
     const u = i / steps;
     const xAbs = u * BOOK.pageWidth;
     const y = pageBottomY(xAbs);
-    shape.lineTo(side * xAbs, y);
+    agregarForma.lineTo(side * xAbs, y);
   }
-  shape.closePath();
-  const geo = new T.ExtrudeGeometry(shape, {
+  agregarForma.closePath();
+  const geo = new T.ExtrudeGeometry(agregarForma, {
     depth: BOOK.pageHalfHeight * 2,
     bevelEnabled: false,
     curveSegments: 1,
@@ -115,7 +114,6 @@ function buildLibroBase() {
   return root;
 }
 
-// Extraccion
 function extractRawGlyphPolygons(root) {
   root.updateMatrixWorld(true);
   const out = [];
@@ -127,13 +125,13 @@ function extractRawGlyphPolygons(root) {
     const geo = obj.geometry;
     const pos = geo.getAttribute('position');
     if (!pos) return;
-    const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+    const crearMaterial = Array.isArray(obj.material) ? obj.material[0] : obj.material;
     const colorHex =
-      mat && 'color' in mat && mat.color instanceof T.Color
-        ? `#${mat.color.getHexString()}`
+      crearMaterial && 'color' in crearMaterial && crearMaterial.color instanceof T.Color
+        ? `#${crearMaterial.color.getHexString()}`
         : '#cccccc';
-    const roughness = mat && Number.isFinite(mat.roughness) ? mat.roughness : 0.86;
-    const metalness = mat && Number.isFinite(mat.metalness) ? mat.metalness : 0.02;
+    const roughness = crearMaterial && Number.isFinite(crearMaterial.roughness) ? crearMaterial.roughness : 0.86;
+    const metalness = crearMaterial && Number.isFinite(crearMaterial.metalness) ? crearMaterial.metalness : 0.02;
     const index = geo.getIndex();
     const triCount = index ? Math.floor(index.count / 3) : Math.floor(pos.count / 3);
     for (let t = 0; t < triCount; t++) {
@@ -159,7 +157,6 @@ function extractRawGlyphPolygons(root) {
   return out;
 }
 
-// Medidas
 const LIBRO_ANIMATION_DURATION = 5.6;
 
 const metricsCache = new WeakMap();
@@ -212,7 +209,6 @@ function mapPagePhase(phase) {
   return { turn: easeInOutCubic(active), peel: 1, settle: 1 };
 }
 
-// Paginas
 const PAGE_GRID_U = BOOK.pageSegU + 1;
 const PAGE_GRID_V = BOOK.pageSegV + 1;
 const _pageGridX = new Float64Array(PAGE_GRID_V);
@@ -345,10 +341,9 @@ function getBasePool(basePolygons) {
   return pool;
 }
 
-// Cuadro
 function buildLibroFrame(basePolygons, state) {
   const metrics = getLibroMetrics(basePolygons);
-  const bobZ = levitationBob(state.time, metrics.scale);
+  const bobZ = vaivenLevitacion(state.time, metrics.scale);
   const pool = getBasePool(basePolygons);
   const polygons = new Array(pool.length);
   for (let i = 0; i < pool.length; i++) {
@@ -368,7 +363,6 @@ function buildLibroFrame(basePolygons, state) {
   return { polygons, metrics, bobZ };
 }
 
-// Libro en llamas
 const FIRE_MAX = 36;
 const FIRE_STEP_DT = 1 / 34;
 const MAX_ASH = 320;
@@ -396,7 +390,6 @@ function staticBurnNoise(col, row) {
   return 0.5 + 0.5 * (0.48 * n1 + 0.34 * n2 + 0.18 * n3);
 }
 
-// Umbral
 function computeBurnThreshold(col, row, minC, maxC, minR, maxR, normDepth) {
   const midC = (minC + maxC) * 0.5;
   const halfW = Math.max(1, (maxC - minC) * 0.5);
@@ -859,7 +852,6 @@ function createLibroEnLlamasCellEffect() {
   };
 }
 
-// Estado
 let _basePolygons = null;
 let _root = null;
 

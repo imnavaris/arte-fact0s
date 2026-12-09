@@ -3,7 +3,7 @@ type: indice
 scope: agent
 tags: [index, navegacion]
 nav:
-  parent: "[[02 - Áreas/Universidad/Licenciatura en Artes Electrónicas/2026 2° Tecnologías Hipermediales/TP - Final/INDEX|TP - Final]]"
+  parent: "[[02 - Áreas/Universidad/Licenciatura en Artes Electrónicas/2026 2° Tecnologías Hipermediales/TP Final/INDEX|TP Final]]"
   priority: media
   agent_hint: "Índice de navegación para arte/fact0s."
 ---

@@ -3,7 +3,6 @@
 
 
 
-// Glifos del fondo
 const GLYPHS_HEAVY = ['@', '#', 'B', 'W', 'M', 'Q', '8', '&', '%', 'X', 'O', 'Z'];
 const GLYPHS_MID   = ['w', 'q', 'd', 'b', 'k', 'h', 'm', 'p', 'u', 'x', 'z', 'c', 'o', 'a'];
 const GLYPHS_LIGHT = ['1', 'l', 'i', '|', '/', '\\', '{', '}', '[', ']', '?', '!', '+', '*', '-', '='];
@@ -33,7 +32,6 @@ const sm = (a, b, x) => {
 };
 
 
-// Retrato por celdas
 function personBust(u, v, seed) {
   const headW = 0.32 + 0.04 * hash(seed, 1);
   const headH = 0.40 + 0.04 * hash(seed, 2);
@@ -105,8 +103,7 @@ function personBust(u, v, seed) {
   return lum;
 }
 
-// Fondo vivo
-export function createBackground(canvas) {
+export function crearFondo(canvas) {
   const ctx = canvas.getContext('2d', { alpha: false });
   let cw = 8, ch = 14, dpr = 1, cols = 0, rows = 0, cwp = 8, chp = 14;
   let tilesX = 0, tilesY = 0, numTiles = 0;

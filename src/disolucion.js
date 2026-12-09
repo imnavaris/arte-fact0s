@@ -11,8 +11,7 @@ function hash(a, b = 0) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-// Titulos que se disuelven
-export class Dissolve {
+export class Disolucion {
   constructor(el, { seed = 3, reducedMotion = false } = {}) {
     this.el = el;
     this.seed = seed;
@@ -118,4 +117,4 @@ export class Dissolve {
   }
 }
 
-export class DissolveText extends Dissolve {}
+export class TextoDisolucion extends Disolucion {}

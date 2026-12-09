@@ -1,28 +1,26 @@
 import { crearLibro } from './modelos/libro.js';
 import { crearSilueta } from './modelos/silueta.js';
 import { crearTijeras } from './modelos/tijeras.js';
-import { crearTv } from './modelos/tv.js';
+import { crearTelevision } from './modelos/tv.js';
 import { crearPajaros } from './modelos/pajaros.js';
 import { crearVuelo } from './modelos/vuelo.js';
-import { toGlyphPolygons, bounds, computeCenter } from './geometry.js';
-import { levitationBob, applyPolygonLevitationInPlace, LEVITATION_REF_SPAN } from './modelos/compartido.js';
-import { GlyphStage } from './glyph-stage.js';
-import { SmoothScrollController, ScrollPacer } from './scroll.js';
-import { createBackground } from './bg.js';
-import { Typewriter } from './typewriter.js';
-import { Dissolve, DissolveText } from './dissolve.js';
+import { aPoligonosGlifo, limites, calcularCentro } from './geometria.js';
+import { vaivenLevitacion, aplicarLevitacionPoligonosEnSitio, SPAN_REF_LEVITACION } from './modelos/compartido.js';
+import { EscenaGlifos } from './escena-glifos.js';
+import { ControlDesplazamientoSuave, PacerDesplazamiento } from './desplazamiento.js';
+import { crearFondo } from './fondo.js';
+import { MaquinaEscribir } from './maquina-escribir.js';
+import { Disolucion, TextoDisolucion } from './disolucion.js';
 
-// Piezas
 const PIECES = [
  { id: 'libro', create: crearLibro },
  { id: 'silueta', create: crearSilueta },
  { id: 'tijeras', create: crearTijeras },
- { id: 'tv', create: crearTv },
+ { id: 'tv', create: crearTelevision },
  { id: 'pajaros', create: crearPajaros },
  { id: 'vuelo', create: crearVuelo },
 ];
 
-// Poses
 const POSES = {
  libro: { rotX: 25, rotY: -35, zoom: 120 },
  silueta: { rotX: 90, rotY: 0, zoom: 120 },
@@ -32,7 +30,6 @@ const POSES = {
  vuelo: { rotX: 80, rotY: 55, zoom: 120 },
 };
 
-// Render
 const RENDER = {
   libro: { doubleSided: false },
   silueta: { doubleSided: false },
@@ -44,11 +41,10 @@ const RENDER = {
 
 const PORTED = new Set(['libro', 'silueta', 'tijeras']);
 
-// Escenario
 const host = document.getElementById('stage');
-const stage = new GlyphStage(host);
+const stage = new EscenaGlifos(host);
 const bgEl = document.getElementById('bg');
-const bg = createBackground(bgEl);
+const bg = crearFondo(bgEl);
 const srStatus = document.getElementById('sr-status');
 const hudEl = document.getElementById('hud-progress');
 const hudFill = hudEl ? hudEl.querySelector('.hud-fill') : null;
@@ -72,19 +68,18 @@ const debugBg = q.has('bgp') ? numParam(q.get('bgp')) : null;
 const frozen = Boolean(debugPiece) || debugP !== null;
 
 
-// Loader
 const loaderMode = !(debugPiece || debugP !== null || debugBg !== null || q.has('probe'));
 const loaderEl = document.getElementById('loader');
-const enterBtn = document.getElementById('enter');
+const enterBtn = document.getElementById('entrar');
 const fillEl = loaderEl ? loaderEl.querySelector('.loader-fill') : null;
 document.documentElement.classList.toggle('locked', loaderMode);
 const nextPaint = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-function setLoad(frac) {
+function establecerCarga(frac) {
   if (fillEl) fillEl.style.width = `${Math.round(frac * 100)}%`;
 }
 let entered = !loaderMode;
-const scrollPacer = new ScrollPacer(scrollY);
-function enter() {
+const scrollPacer = new PacerDesplazamiento(scrollY);
+function entrar() {
   if (entered) return;
   entered = true;
   if (loaderEl) loaderEl.classList.add('done');
@@ -97,17 +92,16 @@ function enter() {
     requestAnimationFrame(frame);
   }, 320);
 }
-if (enterBtn) enterBtn.addEventListener('click', enter);
+if (enterBtn) enterBtn.addEventListener('click', entrar);
 
 await document.fonts.ready;
-setLoad(0.1);
+establecerCarga(0.1);
 await nextPaint();
 
 let cellW = 8;
 let cellH = 14;
 
-// Medida de celda
-function measureCellMetrics() {
+function medirCelda() {
  const probe = document.createElement('span');
  cellH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cell-h')) || 14;
  probe.style.cssText = `position:absolute;visibility:hidden;white-space:pre;font-size:${cellH}px`;
@@ -119,16 +113,16 @@ function measureCellMetrics() {
  stage.setCellMetrics(cellW, cellH);
 }
 
-measureCellMetrics();
+medirCelda();
 bg.resize(innerWidth, Math.ceil(innerHeight * 1.24), cellW, cellH);
 
 const corpus = await fetch('assets/texts/texts.json').then((r) => r.json());
 const quoteFor = (id) => corpus.texts.find((t) => t.piece === id);
 
-setLoad(0.18);
+establecerCarga(0.18);
 await nextPaint();
 
-function poseOf(id) {
+function poseDe(id) {
  const pose = { ...POSES[id] };
  if (debugPiece === id) {
  if (Number.isFinite(poseOverride.rx)) pose.rotX = poseOverride.rx;
@@ -144,7 +138,7 @@ for (const piece of PIECES) models.set(piece.id, piece.create());
 
 stage.resize(host.clientWidth, host.clientHeight);
 
-function stageCenterFor(index, id) {
+function centroEscenaPara(index, id) {
  if (innerWidth <= 1100) return [0.5, id === 'pajaros' ? 0.27 : 0.31];
  const modelRight = index % 2 === 0;
  if (id === 'tv') return [0.35, 0.56];
@@ -152,15 +146,14 @@ function stageCenterFor(index, id) {
  return modelRight ? [0.65, 0.50] : [0.35, 0.50];
 }
 
-// Encuadre por pieza
-function fitPiece(piece, index) {
+function encuadrarPieza(piece, index) {
  const model = models.get(piece.id);
  model.prewarm?.();
- const pose = poseOf(piece.id);
+ const pose = poseDe(piece.id);
  stage.camera.rotX = pose.rotX;
  stage.camera.rotY = pose.rotY;
  stage.camera.zoom = pose.zoom;
- stage.camera.center = stageCenterFor(index, piece.id);
+ stage.camera.center = centroEscenaPara(index, piece.id);
  stage.setLightRig(piece.id);
  const render = RENDER[piece.id];
  stage.setDoubleSided(render ? render.doubleSided : true);
@@ -168,12 +161,12 @@ function fitPiece(piece, index) {
  if (!model.buildFrame) {
  model.frame?.(0);
  model.update(0);
- const rawRef = toGlyphPolygons(model.root, { center: false });
- refCenter = computeCenter(rawRef);
+ const rawRef = aPoligonosGlifo(model.root, { center: false });
+ refCenter = calcularCentro(rawRef);
  modelCenters.set(piece.id, refCenter);
- const b = bounds(rawRef);
+ const b = limites(rawRef);
  const span = Math.max(1e-3, b.maxX - b.minX, b.maxY - b.minY, b.maxZ - b.minZ);
- modelScales.set(piece.id, span / LEVITATION_REF_SPAN);
+ modelScales.set(piece.id, span / SPAN_REF_LEVITACION);
  }
  const sampleStates = model.fitStates || [0, 0.25, 0.5, 0.75, 1];
  const states = sampleStates.map((s) => {
@@ -182,7 +175,7 @@ function fitPiece(piece, index) {
  }
  model.frame?.(5000 * s);
  model.update(s);
- return toGlyphPolygons(model.root, refCenter ? { centerOffset: refCenter } : {});
+ return aPoligonosGlifo(model.root, refCenter ? { centerOffset: refCenter } : {});
  });
  const FIT_BOX = {
   libro: [0.46, 0.74],
@@ -200,10 +193,10 @@ function fitPiece(piece, index) {
  model.update(0);
 }
 
-setLoad(0.3);
+establecerCarga(0.3);
 await nextPaint();
-for (let i = 0; i < PIECES.length; i++) fitPiece(PIECES[i], i);
-setLoad(0.85);
+for (let i = 0; i < PIECES.length; i++) encuadrarPieza(PIECES[i], i);
+establecerCarga(0.85);
 await nextPaint();
 
 const FREEZE_LO = 0.05;
@@ -212,11 +205,11 @@ const FREEZE_HI = 0.82;
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
-function progressOf(section) {
+function progresoDe(section) {
  return clamp((scrollY - section.top) / section.travel, 0, 1);
 }
 
-function stateOf(p) {
+function estadoDe(p) {
  return clamp((p - FREEZE_LO) / (FREEZE_HI - FREEZE_LO), 0, 1);
 }
 
@@ -224,7 +217,6 @@ function stateOf(p) {
 const stageOpacity = (p) => sm(0.01, 0.18, p);
 const titleForm = (p) => sm(0.02, 0.44, p);
 
-// Columna de lectura
 const sections = [...document.querySelectorAll('.piece')].map((el) => ({
  el,
  id: el.dataset.piece,
@@ -242,11 +234,10 @@ for (const s of sections) {
  if (cite) cite.setAttribute('aria-hidden', 'true');
 }
 
-// Relato
-const narrSeg = (p, i = 0) => sm(0.14 + i * 0.08, 0.34 + i * 0.08, p);
-const animSeg = (p) => clamp((p - 0.26) / 0.52, 0, 1);
+const segmentoNarrativa = (p, i = 0) => sm(0.14 + i * 0.08, 0.34 + i * 0.08, p);
+const segmentoAnimacion = (p) => clamp((p - 0.26) / 0.52, 0, 1);
 
-function docTop(el) {
+function posicionDocumento(el) {
  let y = 0;
  let node = el;
  while (node) {
@@ -257,24 +248,24 @@ function docTop(el) {
 }
 
 let creditsTop = Infinity;
-function measureSections() {
+function medirSecciones() {
  for (const s of sections) {
- s.top = docTop(s.el);
+ s.top = posicionDocumento(s.el);
  s.travel = Math.max(1, s.el.offsetHeight - innerHeight);
  }
  const cred = document.getElementById('credits');
- creditsTop = cred ? docTop(cred) : Infinity;
+ creditsTop = cred ? posicionDocumento(cred) : Infinity;
 }
-measureSections();
+medirSecciones();
 
-function updateReadingColumn(id) {
+function actualizarColumnaLectura(id) {
  const quote = quoteFor(id);
  const block = document.querySelector(`[data-piece="${id}"]`);
  if (!block || !quote) return;
  const p = block.querySelector('.citation p');
  const footer = block.querySelector('.citation footer');
  if (p && !p.textContent.trim()) {
- p.innerHTML = quote.excerpt.split('\n').map((l) => `<span>${escapeHtml(l)}</span>`).join('');
+ p.innerHTML = quote.excerpt.split('\n').map((l) => `<span>${escaparHtml(l)}</span>`).join('');
  }
  if (footer && !footer.textContent.trim()) {
  footer.textContent = quote.author
@@ -283,17 +274,17 @@ function updateReadingColumn(id) {
  }
 }
 
-function escapeHtml(s) {
+function escaparHtml(s) {
  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#x27;' }[c]));
 }
 
-for (const piece of PIECES) updateReadingColumn(piece.id);
+for (const piece of PIECES) actualizarColumnaLectura(piece.id);
 
 sections.forEach((s, i) => {
  const p = s.el.querySelector('.citation p');
  const h = s.el.querySelector('.piece-title');
- if (p) s.tw = new Typewriter(p, { seed: 11 + i * 7 });
- if (h) s.dz = new Dissolve(h, { seed: 5 + i, reducedMotion: reduceMotion });
+ if (p) s.tw = new MaquinaEscribir(p, { seed: 11 + i * 7 });
+ if (h) s.dz = new Disolucion(h, { seed: 5 + i, reducedMotion: reduceMotion });
  if (s.narr) s.narr.style.opacity = '1';
  if (reduceMotion || frozen) { s.tw?.finish(); s.dz?.set(1); }
 });
@@ -330,10 +321,10 @@ if (hudNodesBox) {
  });
 }
 
-setLoad(0.92);
+establecerCarga(0.92);
 await nextPaint();
 
-function activeIndex() {
+function indiceActivo() {
  const mid = scrollY + innerHeight * 0.5;
  let idx = 0;
  for (let i = 0; i < sections.length; i++) {
@@ -348,23 +339,23 @@ const userAngles = new Map();
 let yaw = 0;
 let pitch = 0;
 
-function applyPiece(index) {
+function aplicarPieza(index) {
  const section = sections[index];
- const pose = poseOf(section.id);
+ const pose = poseDe(section.id);
  const angles = userAngles.get(section.id) || { yaw: 0, pitch: 0 };
  yaw = angles.yaw;
  pitch = angles.pitch;
  stage.camera.rotX = pose.rotX + pitch;
  stage.camera.rotY = pose.rotY + yaw;
  stage.camera.zoom = stage.fitCache.get(section.id) ?? pose.zoom;
- stage.camera.center = stageCenterFor(index, section.id);
+ stage.camera.center = centroEscenaPara(index, section.id);
  stage.setLightRig(section.id);
  const render = RENDER[section.id];
  stage.setDoubleSided(render ? render.doubleSided : true);
  stage.setTvMode(section.id === 'tv');
  const model = models.get(section.id);
  stage.setEffects(model.cellEffect || null, model.stageEffect || null);
- disarmScroll();
+ desarmarDesplazamiento();
  const quote = quoteFor(section.id);
  stage.setText(quote ? (quote.inscription || quote.excerpt) : '');
  document.querySelectorAll('.piece').forEach((el) => el.classList.toggle('is-active', el === section.el));
@@ -383,16 +374,16 @@ function applyPiece(index) {
   if (i === index) hudNodeBtns[i].setAttribute('aria-current', 'step');
   else hudNodeBtns[i].removeAttribute('aria-current');
  }
- if (index === 0 || interO < 0.85 || frozen) redraw(performance.now());
+ if (index === 0 || interO < 0.85 || frozen) redibujar(performance.now());
 }
 
-function redraw(now) {
+function redibujar(now) {
  const section = sections[current];
  if (!section) return;
  const model = models.get(section.id);
  const st = Math.max(0, section.state);
  if (model.buildFrame) {
- const intensity = debugP !== null ? debugP : animSeg(progressOf(section));
+ const intensity = debugP !== null ? debugP : segmentoAnimacion(progresoDe(section));
  const loopT = now / 1000;
  const dur = model.duration > 0 ? model.duration : 5;
  stage.setAnimState({ progress: st, time: loopT, scrollIntensity: intensity });
@@ -412,38 +403,36 @@ function redraw(now) {
   stage.fireStep();
  }
  stage.setAnimState({ progress: st, time: now / 1000, scrollIntensity: debugP !== null ? debugP : st });
- const basePolys = toGlyphPolygons(model.root, { centerOffset: modelCenters.get(section.id) });
- const bobZ = reduceMotion ? 0 : levitationBob(now / 1000, modelScales.get(section.id) || 1);
- stage.setPolygons(applyPolygonLevitationInPlace(basePolys, bobZ));
+ const basePolys = aPoligonosGlifo(model.root, { centerOffset: modelCenters.get(section.id) });
+ const bobZ = reduceMotion ? 0 : vaivenLevitacion(now / 1000, modelScales.get(section.id) || 1);
+ stage.setPolygons(aplicarLevitacionPoligonosEnSitio(basePolys, bobZ));
  }
 }
 
 const damped = new Map();
 let last = performance.now();
 
-// Scroll virtual
 let scrollCtl = null;
 let portedP = 0;
-function armScroll() {
- if (!scrollCtl) scrollCtl = new SmoothScrollController({ reducedMotion: reduceMotion });
+function armarDesplazamiento() {
+ if (!scrollCtl) scrollCtl = new ControlDesplazamientoSuave({ reducedMotion: reduceMotion });
  scrollCtl.setReducedMotion(reduceMotion);
  scrollCtl.reset();
  portedP = 0;
 }
-function disarmScroll() {
+function desarmarDesplazamiento() {
  if (scrollCtl) scrollCtl.destroy();
  scrollCtl = null;
  portedP = 0;
 }
 
-// Scroll
 const baseScrollVel = () => clamp(innerHeight * 2.5, 1800, 2800);
 const exitScrollVel = () => clamp(innerHeight * 0.48, 360, 480);
 const poemScrollVel = () => clamp(innerHeight * 0.28, 220, 310);
 const poemDoneVel = () => clamp(innerHeight * 0.80, 600, 880);
 const inFooter = () => Number.isFinite(creditsTop) && scrollY >= creditsTop - innerHeight * 0.9;
 
-function interludeWindow() {
+function ventanaInterludio() {
  const sec = sections[current];
  if (!sec || frozen) return { id: null, d: 0, cardO: 0, targetO: 0, floor: 0, textOutO: 0 };
  if (current === 0) {
@@ -478,15 +467,15 @@ function interludeWindow() {
  return { id, d, cardO, targetO, floor, textOutO };
 }
 
-function effectiveMaxScrollVel() {
+function velocidadMaximaEfectiva() {
  const base = baseScrollVel();
  const sec = sections[current];
  const nxt = sec ? sections[current + 1] : null;
  const dOut = nxt ? (scrollY - (nxt.top - innerHeight * 0.5)) / innerHeight : -Infinity;
- const p = sec ? progressOf(sec) : 0;
- const win = interludeWindow();
+ const p = sec ? progresoDe(sec) : 0;
+ const win = ventanaInterludio();
  if (!win.id) {
-  const byP = stateOf(p) >= 1 ? sm(FREEZE_HI, FREEZE_HI + 0.04, p) : 0;
+  const byP = estadoDe(p) >= 1 ? sm(FREEZE_HI, FREEZE_HI + 0.04, p) : 0;
   const byOut = nxt ? sm(-1.12, -0.82, dOut) : 0;
   const exitBlend = Math.max(byP, byOut);
   if (exitBlend <= 0) return base;
@@ -514,7 +503,7 @@ window.addEventListener('wheel', (e) => {
  }
  if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
  e.preventDefault();
- scrollPacer.addWheelDelta(e, effectiveMaxScrollVel());
+ scrollPacer.addWheelDelta(e, velocidadMaximaEfectiva());
 }, { passive: false });
 window.addEventListener('wheel', (e) => {
  if (!scrollCtl) return;
@@ -530,7 +519,6 @@ let smoothG = 0;
 const FRAME_MS = 16;
 const EFFECT_FRAME_MS = 55;
 
-// Interpoema
 const interEl = document.getElementById('interpoema');
 const interPoema = interEl ? interEl.querySelector('.inter-poema') : null;
 const interAutor = interEl ? interEl.querySelector('.inter-autor') : null;
@@ -548,7 +536,7 @@ const INTER_HIDE_CPS = 72;
 const interScroll = interEl ? interEl.querySelector('.inter-scroll') : null;
 let scrollCueOn = false;
 let scrollCueGone = false;
-function updateScrollCue() {
+function actualizarPistaDesplazamiento() {
  if (!interScroll) return;
  if (scrollY > 2) scrollCueGone = true;
  const on = !frozen && entered && !scrollCueGone && current === 0 && interCompleted;
@@ -556,8 +544,8 @@ function updateScrollCue() {
  scrollCueOn = on;
  interScroll.classList.toggle('is-visible', on);
 }
-function updateInterlude(dt = 1 / 60, immediate = false) {
-  const win = interludeWindow();
+function actualizarInterludio(dt = 1 / 60, immediate = false) {
+  const win = ventanaInterludio();
   const { id, d, cardO, targetO, floor, textOutO } = win;
   if (id !== interId) {
     interId = id;
@@ -686,7 +674,6 @@ function updateInterlude(dt = 1 / 60, immediate = false) {
   }
 }
 
-// Bucle
 function frame(now) {
  const dt = Math.min(1 / 20, (now - last) / 1000);
  last = now;
@@ -698,20 +685,20 @@ function frame(now) {
  const maxY = Math.max(0, document.documentElement.scrollHeight - innerHeight);
  const extJumpDist = scrollPacer.syncExternal();
  largeJump = extJumpDist > 40;
- scrollPacer.step(dt, maxY, effectiveMaxScrollVel(), reduceMotion);
+ scrollPacer.step(dt, maxY, velocidadMaximaEfectiva(), reduceMotion);
  }
 
- const idx = debugPiece ? sections.findIndex((s) => s.id === debugPiece) : activeIndex();
- if (idx >= 0 && idx !== current) applyPiece(idx);
+ const idx = debugPiece ? sections.findIndex((s) => s.id === debugPiece) : indiceActivo();
+ if (idx >= 0 && idx !== current) aplicarPieza(idx);
 
  
   for (let i = 0; i < sections.length; i++) {
     const s = sections[i];
-    const p = progressOf(s);
+    const p = progresoDe(s);
     if (s.narr) {
       if (s.narrLines) {
         for (let li = 0; li < s.narrLines.length; li++) {
-          const o = (reduceMotion || frozen) ? 1 : narrSeg(p, li);
+          const o = (reduceMotion || frozen) ? 1 : segmentoNarrativa(p, li);
           if (!s._narrLineO) s._narrLineO = [];
           if (o === 0 ? (s._narrLineO[li] ?? -1) !== 0 : Math.abs(o - (s._narrLineO[li] ?? -1)) > 0.004) {
             s._narrLineO[li] = o;
@@ -752,17 +739,17 @@ function frame(now) {
 
  const section = sections[current];
  if (section) {
- updateInterlude(dt, largeJump);
- updateScrollCue();
+ actualizarInterludio(dt, largeJump);
+ actualizarPistaDesplazamiento();
  if (scrollCtl) portedP = scrollCtl.sample(now);
- const p = scrollCtl ? portedP : progressOf(section);
- let target = debugP !== null ? debugP : stateOf(p);
+ const p = scrollCtl ? portedP : progresoDe(section);
+ let target = debugP !== null ? debugP : estadoDe(p);
  const prev = damped.get(section.id) ?? target;
  const next = (debugP !== null || reduceMotion) ? target : prev + (target - prev) * (1 - Math.exp(-dt * 12));
  damped.set(section.id, next);
 
  const model = models.get(section.id);
- const pVis = scrollCtl ? Math.max(portedP, progressOf(section)) : p;
+ const pVis = scrollCtl ? Math.max(portedP, progresoDe(section)) : p;
  const dIn = current > 0 ? (scrollY - (section.top - innerHeight * 0.5)) / innerHeight : Infinity;
  const nxt = sections[current + 1];
  const dOut = nxt ? (scrollY - (nxt.top - innerHeight * 0.5)) / innerHeight : -Infinity;
@@ -780,8 +767,8 @@ function frame(now) {
  if ((changed || (animating && o > 0.002)) && now - lastRedraw >= effectCadence) {
  section.state = next;
  lastRedraw = now;
- redraw(now);
- updateGlow(next);
+ redibujar(now);
+ actualizarBrillo(next);
  }
  if (o === 0 ? stageO !== 0 : Math.abs(o - stageO) > 0.003) {
  stageO = o;
@@ -840,7 +827,7 @@ function frame(now) {
 
 const GLOW_STEPS = [0.72, 0.86, 1];
 let glowStep = -1;
-function updateGlow(state) {
+function actualizarBrillo(state) {
  const idx = state > 0.15 && state < 0.85 ? 2 : state > 0.02 ? 1 : 0;
  if (idx === glowStep) return;
  glowStep = idx;
@@ -858,7 +845,7 @@ function updateParallax(p, dOut = -Infinity, dt = 1 / 60) {
  if (!sceneEl) sceneEl = host.querySelector('.glyph-scene');
  if (!sceneEl) return;
  const midDriftVh = (0.5 - clamp(p / FREEZE_HI, 0, 1)) * 4;
- const rawOver = stateOf(p) >= 1
+ const rawOver = estadoDe(p) >= 1
   ? Math.max(
       clamp((p - FREEZE_HI) / (0.995 - FREEZE_HI), 0, 1),
       Number.isFinite(dOut) ? clamp((dOut + 1.08) / 0.56, 0, 1) : 0
@@ -866,7 +853,7 @@ function updateParallax(p, dOut = -Infinity, dt = 1 / 60) {
   : 0;
  const over = rawOver * rawOver * (3 - 2 * rawOver);
  const targetY = midDriftVh - over * 84;
- const dampRate = stateOf(p) >= 1 ? 5.2 : 6.5;
+ const dampRate = estadoDe(p) >= 1 ? 5.2 : 6.5;
  smoothSceneY = smoothSceneY === null
   ? targetY
   : smoothSceneY + (targetY - smoothSceneY) * (1 - Math.exp(-dt * dampRate));
@@ -887,8 +874,8 @@ reduceMotionQuery?.addEventListener?.('change', (e) => {
     s.narr.style.transform = '';
    }
   } else {
-   s.tw?.setScroll(progressOf(s), performance.now(), 1 / 60, true);
-   s.dz?.set(titleForm(progressOf(s)));
+   s.tw?.setScroll(progresoDe(s), performance.now(), 1 / 60, true);
+   s.dz?.set(titleForm(progresoDe(s)));
   }
  }
  if (reduceMotion) {
@@ -907,8 +894,8 @@ reduceMotionQuery?.addEventListener?.('change', (e) => {
    interAutor.style.transform = '';
   }
  }
- updateInterlude(1 / 60, true);
- redraw(performance.now());
+ actualizarInterludio(1 / 60, true);
+ redibujar(performance.now());
 });
 
 let dragging = false;
@@ -917,7 +904,6 @@ let startY = 0;
 let lastX = 0;
 let lastY = 0;
 
-// Arrastre
 host.addEventListener('pointerdown' , (e) => {
  if (!stage.hitTestClient(e.clientX, e.clientY)) return;
  dragging = true;
@@ -943,7 +929,7 @@ host.addEventListener('pointermove', (e) => {
  if (Math.abs(yaw) > 3600) yaw -= Math.trunc(yaw / 360) * 360;
  pitch = clamp(pitch + dy * 0.12, -90, 90);
  userAngles.set(sections[current].id, { yaw, pitch });
- const pose = poseOf(sections[current].id);
+ const pose = poseDe(sections[current].id);
  stage.camera.rotX = pose.rotX + pitch;
  stage.camera.rotY = pose.rotY + yaw;
  stage.relightAndRender();
@@ -962,7 +948,6 @@ host.addEventListener('pointerleave', () => {
  if (!dragging) host.classList.remove('is-hover-model');
 });
 
-// Teclado
 window.addEventListener('keydown', (e) => {
  const target = e.target;
  if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
@@ -973,7 +958,7 @@ window.addEventListener('keydown', (e) => {
    e.preventDefault();
    const dir = (e.key === 'PageUp' || e.key === 'ArrowUp') ? -1 : 1;
    const stepDelta = (e.key === 'ArrowDown' || e.key === 'ArrowUp') ? 75 : 220;
-   scrollPacer.addDelta(dir * stepDelta, effectiveMaxScrollVel());
+   scrollPacer.addDelta(dir * stepDelta, velocidadMaximaEfectiva());
    return;
   }
  }
@@ -992,7 +977,7 @@ window.addEventListener('keydown', (e) => {
  userAngles.set(secId, angles);
  yaw = angles.yaw;
  pitch = angles.pitch;
- const pose = poseOf(secId);
+ const pose = poseDe(secId);
  stage.camera.rotX = pose.rotX + pitch;
  stage.camera.rotY = pose.rotY + yaw;
  stage.relightAndRender();
@@ -1019,36 +1004,35 @@ window.addEventListener('keydown', (e) => {
 });
 
 const fit = () => {
- measureCellMetrics();
+ medirCelda();
  stage.resize(host.clientWidth, host.clientHeight);
  bg.resize(innerWidth, Math.ceil(innerHeight * 1.24), cellW, cellH);
  stage.fitCache.clear();
- for (let i = 0; i < PIECES.length; i++) fitPiece(PIECES[i], i);
- measureSections();
+ for (let i = 0; i < PIECES.length; i++) encuadrarPieza(PIECES[i], i);
+ medirSecciones();
  const section = sections[current];
  if (section) {
- const pose = poseOf(section.id);
+ const pose = poseDe(section.id);
  const angles = userAngles.get(section.id) || { yaw: 0, pitch: 0 };
  yaw = angles.yaw;
  pitch = angles.pitch;
  stage.camera.rotX = pose.rotX + pitch;
  stage.camera.rotY = pose.rotY + yaw;
  stage.camera.zoom = stage.fitCache.get(section.id) ?? pose.zoom;
- stage.camera.center = stageCenterFor(current, section.id);
- redraw(performance.now());
+ stage.camera.center = centroEscenaPara(current, section.id);
+ redibujar(performance.now());
  }
 };
 window.addEventListener('resize', fit);
 
 {
- // Creditos
-const box = document.querySelector('.credits');
- if (box && !box.textContent.trim()) {
- box.innerHTML = corpus.texts.map((t) => `
+const agregarCaja = document.querySelector('.credits');
+ if (agregarCaja && !agregarCaja.textContent.trim()) {
+ agregarCaja.innerHTML = corpus.texts.map((t) => `
  <div class="credits-item">
- <p class="credits-cite">${escapeHtml(t.excerpt)}</p>
- <p class="credits-meta">${escapeHtml(t.author)}${t.work ? ', ' + escapeHtml(t.work) : ''}${t.year ? ', ' + t.year : ''}. ${escapeHtml(t.source || '')}</p>
- <p class="credits-meta">${escapeHtml(t.license || '')}</p>
+ <p class="credits-cite">${escaparHtml(t.excerpt)}</p>
+ <p class="credits-meta">${escaparHtml(t.author)}${t.work ? ', ' + escaparHtml(t.work) : ''}${t.year ? ', ' + t.year : ''}. ${escaparHtml(t.source || '')}</p>
+ <p class="credits-meta">${escaparHtml(t.license || '')}</p>
  </div>`).join('');
  }
 }
@@ -1085,9 +1069,8 @@ if (q.has('probe')) {
 
 window.__artefact0s = { stage, models, corpus, sections, bg, errors };
 
-// Arranque
 if (loaderMode) {
- setLoad(1);
+ establecerCarga(1);
  if (loaderEl) loaderEl.classList.add('ready');
  if (enterBtn) { enterBtn.disabled = false; enterBtn.focus({ preventScroll: true }); }
 } else {

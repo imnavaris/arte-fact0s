@@ -1,14 +1,13 @@
 import * as T from 'three';
-import { levitationBob, LEVITATION_PERIOD, LEVITATION_REF_SPAN, preparePoemLines, getPoemRowLookup } from './compartido.js';
-import { LIGHT_RIGS, buildWarmToneLut } from '../lighting.js';
+import { vaivenLevitacion, PERIODO_LEVITACION, SPAN_REF_LEVITACION, prepararVersos, obtenerIndiceFilasPoema } from './compartido.js';
+import { RIGS_ILUMINACION, construirLutTonoCalido } from '../iluminacion.js';
 
 const SIL_POW26_LUT = Float32Array.from({ length: 1025 }, (_, i) => Math.pow(i / 1024, 26));
 const SIL_POW23_LUT = Float32Array.from({ length: 1025 }, (_, i) => Math.pow(1 - i / 1024, 2.3));
-const SIL_SHADE_LUT = buildWarmToneLut(0.95, 0.93, 0.89, 56, 2.0, 1024);
+const SIL_SHADE_LUT = construirLutTonoCalido(0.95, 0.93, 0.89, 56, 2.0, 1024);
 const DST_EXP_MAX = 2.0;
 const DST_EXP_LUT = Float32Array.from({ length: 1025 }, (_, i) => 0.085 * Math.exp(-((i / 1024) * DST_EXP_MAX) * 3.0));
 
-// Poema
 const POEM_VERSES = [
   'Quince mil desaparecidos,',
   'diez mil presos, cuatro mil muertos,',
@@ -16,9 +15,8 @@ const POEM_VERSES = [
   'son la cifra desnuda de ese terror.',
 ];
 
-const DEFAULT_POEM_LINES = preparePoemLines(POEM_VERSES.join('\n'));
+const DEFAULT_POEM_LINES = prepararVersos(POEM_VERSES.join('\n'));
 
-// Plantilla
 const RECT_MIN_X = -0.74;
 const RECT_MAX_X = 0.74;
 const RECT_W = RECT_MAX_X - RECT_MIN_X;
@@ -363,7 +361,6 @@ function dstArriveAt(x, y, sdfGrid) {
   return 0.58 + 0.36 * w;
 }
 
-// Base
 function buildSiluetaBase() {
   const root = new T.Group();
   root.name = 'Silueta';
@@ -375,15 +372,14 @@ function buildSiluetaBase() {
   const geo = new T.BufferGeometry();
   geo.setAttribute('position', new T.BufferAttribute(positions, 3));
   geo.computeVertexNormals();
-  const mat = new T.MeshStandardMaterial({ color: 0xe6e6e6, roughness: 0.72 });
-  root.add(new T.Mesh(geo, mat));
+  const crearMaterial = new T.MeshStandardMaterial({ color: 0xe6e6e6, roughness: 0.72 });
+  root.add(new T.Mesh(geo, crearMaterial));
   return root;
 }
 
-// Mascara
 function fillMaskWithPoem(cols, rows, isActive, mirrorHorizontal, poemLines) {
   const results = new Array(rows);
-  const lookup = getPoemRowLookup(poemLines, rows);
+  const lookup = obtenerIndiceFilasPoema(poemLines, rows);
   for (let r = 0; r < rows; r++) {
     const charCells = [];
     const pLine = lookup ? lookup.rowStrs[r] : '';
@@ -420,7 +416,6 @@ function sortBySpatialBand(slots) {
   return indices;
 }
 
-// Trama
 function buildUnifiedLayout(gridCols, gridRows, cellWidth, cellHeight, zoom, centerCol, centerRow, poemLines = DEFAULT_POEM_LINES) {
   const { sdfGrid } = getStaticSdfCache();
   const worldPerCol = cellWidth / zoom;
@@ -772,13 +767,12 @@ function stampSpaceOccludersAffine(
   }
 }
 
-// Efecto
 function createSiluetaPoemEffect() {
   let layout = null;
   let layoutLinesKey = '';
   let rowCountBuf = new Int16Array(0);
   let nxRowBuf = new Float64Array(0);
-  const rig = LIGHT_RIGS.silueta;
+  const rig = RIGS_ILUMINACION.silueta;
   const [kx, ky, kz] = rig.keyDir;
   const [fx, fy, fz] = rig.fillDir;
   const [rx, ry, rz] = rig.rimDir;
@@ -827,7 +821,7 @@ function createSiluetaPoemEffect() {
     const isDefaultFront =
       Math.abs((camera?.rotX ?? 90) - 90) < 0.5 &&
       Math.abs((((camera?.rotY ?? 0) % 360) + 360) % 360) < 0.5;
-    const poemLookup = getPoemRowLookup(activeLines, rows);
+    const poemLookup = obtenerIndiceFilasPoema(activeLines, rows);
 
     if ((restStart || restEnd) && isDefaultFront) {
       const { sdfGrid } = getStaticSdfCache();
@@ -1044,7 +1038,6 @@ function createSiluetaPoemEffect() {
   };
 }
 
-// Estado
 let _silRoot = null;
 
 export function crearSilueta() {
@@ -1063,7 +1056,7 @@ export function crearSilueta() {
     stageEffect(output, state) {
       if (!output) return;
       output.classList.add('glyph-output--floating');
-      const floatPx = Math.sin(((state?.time || 0) / LEVITATION_PERIOD) * Math.PI * 2) * 7.5;
+      const floatPx = Math.sin(((state?.time || 0) / PERIODO_LEVITACION) * Math.PI * 2) * 7.5;
       output.style.setProperty('--float-y', `${floatPx.toFixed(2)}px`);
     },
     update() {},

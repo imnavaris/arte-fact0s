@@ -1,7 +1,6 @@
 import { createGlyphScene, createGlyphOrthographicCamera } from "glyphcss";
-import { preparePoemLines, getPoemRowLookup } from "./modelos/compartido.js";
-import { LIGHT_RIGS, shadePolygons, applyDepthCreviceAO } from "./lighting.js";
-// Trama
+import { prepararVersos, obtenerIndiceFilasPoema } from "./modelos/compartido.js";
+import { RIGS_ILUMINACION, sombrearPoligonos, aplicarOclusionProfundidad } from "./iluminacion.js";
 const CELL_W = 8;
 const CELL_H = 14;
 const FIRE = "^/\\|*+xX#%@";
@@ -13,7 +12,6 @@ const lerp = (a, b, t) => a + (b - a) * t;
 let tvBandLut = null;
 let tvGrayLut = null;
 let fireColorLut = null;
-// Rampa
 function tvBand() {
   if (!tvBandLut) {
     const palette = Array.from({ length: 5 }, (_, k) => {
@@ -92,8 +90,7 @@ function neutralizeCoolColor(col) {
   coolCache.set(col, out);
   return out;
 }
-// Escena
-export class GlyphStage {
+export class EscenaGlifos {
   constructor(host, opts = {}) {
     this.host = host;
     this.text = "";
@@ -118,7 +115,7 @@ export class GlyphStage {
     this.cellAspect = CELL_H / CELL_W;
     this.cellEffect = opts.cellEffect || null;
     this.stageEffect = opts.stageEffect || null;
-    this.lightRig = LIGHT_RIGS.default;
+    this.lightRig = RIGS_ILUMINACION.default;
     this.doubleSided = opts.doubleSided !== false;
     this.rawPolygons = null;
     this._litSlots = [];
@@ -170,12 +167,12 @@ export class GlyphStage {
   }
   get output() { return this.handle.output; }
   setText(text) {
-    this.lines = preparePoemLines(text);
+    this.lines = prepararVersos(text);
     this.text = text;
     this.stream = this.lines.join("");
   }
   setLightRig(id) {
-    this.lightRig = LIGHT_RIGS[id] || LIGHT_RIGS.default;
+    this.lightRig = RIGS_ILUMINACION[id] || RIGS_ILUMINACION.default;
   }
   setTvMode(value) {
     this.isTv = Boolean(value);
@@ -219,7 +216,6 @@ export class GlyphStage {
     if (Number.isFinite(state.time)) s.time = state.time;
     if (Number.isFinite(state.scrollIntensity)) s.scrollIntensity = state.scrollIntensity;
   }
-  // Esculpido
   sculpt(grid) {
     const { cols, rows } = grid;
     this.gd = { cols, rows };
@@ -297,7 +293,7 @@ export class GlyphStage {
     const midR = (minR + maxR) * 0.5;
     const band = isTv ? Math.max(0.8, (tvStat / 0.16) * (maxR - minR) * 0.42) : 0;
     const tvScale = Math.min(1, (tvStat - 0.1) / 0.5);
-    const poemLookup = getPoemRowLookup(this.lines, rows);
+    const poemLookup = obtenerIndiceFilasPoema(this.lines, rows);
 
     for (let r = minR; r <= maxR; r++) {
       const off = r * cols;
@@ -339,7 +335,7 @@ export class GlyphStage {
         if (pLen > 0) gChar[i] = pLine[(c + pOff) % pLen];
       }
     }
-    applyDepthCreviceAO(grid, occ, e, null, { minD, maxD });
+    aplicarOclusionProfundidad(grid, occ, e, null, { minD, maxD });
     if (this.scatter > 0.005) {
       this.disperseCells(grid);
     }
@@ -397,7 +393,6 @@ export class GlyphStage {
       }
     }
   }
-// Fuego
   fireStep() {
     const e = this.extent;
     const g = this.gd;
@@ -560,7 +555,7 @@ export class GlyphStage {
     this.rawPolygons = polygons;
     const lit = this._fitting
       ? polygons
-      : shadePolygons(polygons, this.camera, this.lightRig, this.doubleSided, this._litSlots);
+      : sombrearPoligonos(polygons, this.camera, this.lightRig, this.doubleSided, this._litSlots);
     if (!this.mesh) {
       this.mesh = this.handle.add(lit);
     } else {
@@ -574,7 +569,7 @@ export class GlyphStage {
       this.handle.rerender();
       return;
     }
-    const lit = shadePolygons(this.rawPolygons, this.camera, this.lightRig, this.doubleSided, this._litSlots);
+    const lit = sombrearPoligonos(this.rawPolygons, this.camera, this.lightRig, this.doubleSided, this._litSlots);
     this.mesh.setPolygons(lit);
     this.handle.rerender();
     if (this.stageEffect) this.stageEffect(this.output, this.animState);
@@ -593,7 +588,6 @@ export class GlyphStage {
     this.handle.rerender();
   }
   fitCache = new Map();
-// Encuadre multi-estado
   fitMultiState(key, statesPolys, targetW = 0.86, targetH = 0.8) {
     const base = this.handle.getBaseResolution();
     let minC = Infinity, maxC = -1, minR = Infinity, maxR = -1;
